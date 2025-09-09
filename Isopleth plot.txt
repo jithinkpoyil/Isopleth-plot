@@ -1,0 +1,45 @@
+#import libs
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy.interpolate import griddata
+from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import MinMaxScaler
+
+# Provided data
+data = pd.read_csv('E:/UNT/ozone paper/files/fw_voc_nox_o.csv')
+data.head()
+
+# Convert to numpy arrays and ensure they are of type float
+ozone = np.array(data['ozone'], dtype=float)
+NOX = np.array(data['nox'], dtype=float)
+TNMOC = np.array(data['voc'], dtype=float)
+
+# Stack the data for scaling
+data_matrix = np.vstack([NOX, TNMOC, ozone]).T
+
+# Apply MinMax scaling
+scaler = MinMaxScaler()
+scaled_data = scaler.fit_transform(data_matrix)
+
+# Separate the scaled data
+scaled_NOX = scaled_data[:, 0]
+scaled_TNMOC = scaled_data[:, 1]
+scaled_ozone = scaled_data[:, 2]
+
+# Define the grid over which we will interpolate
+scaled_NOX_grid, scaled_TNMOC_grid = np.meshgrid(np.linspace(min(scaled_NOX), max(scaled_NOX), 100), np.linspace(min(scaled_TNMOC), max(scaled_TNMOC), 100))
+
+# Interpolate the ozone data over the grid
+scaled_ozone_grid = griddata((scaled_NOX, scaled_TNMOC), scaled_ozone, (scaled_NOX_grid, scaled_TNMOC_grid), method='linear')
+
+# Plot the isopleth
+plt.figure(figsize=(10, 6))
+contour = plt.contourf(scaled_NOX_grid, scaled_TNMOC_grid, scaled_ozone_grid, levels=10, cmap='viridis')
+plt.colorbar(contour, label='Scaled Ozone')
+plt.scatter(scaled_NOX, scaled_TNMOC, c=scaled_ozone, edgecolors='k', cmap='viridis')  # plot original data points
+plt.title('Scaled Ozone Isopleth Diagram')
+plt.xlabel('Scaled NOx')
+plt.ylabel('Scaled TNMOC')
+plt.grid(True)
+plt.show()
